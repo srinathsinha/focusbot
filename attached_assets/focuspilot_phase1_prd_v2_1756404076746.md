@@ -1,6 +1,6 @@
 
 # 📄 Product Requirements Document (PRD)
-**Product Name**: *FocusPilot (Working Title)*  
+**Product Name**: *FocusBot*  
 **Platform**: WhatsApp via Twilio + n8n  
 **Version**: Phase 1 (Solo User MVP)  
 **Goal**: Help the user build daily discipline, maximize focus, and reflect at the end of the day — using WhatsApp as the sole interface.

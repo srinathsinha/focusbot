@@ -481,7 +481,7 @@ async function processIncomingMessage(message: any) {
 
     // Handle help commands
     else if (['help', '?', 'commands'].includes(bodyLower)) {
-      responseMessage = `🤖 **FocusPilot Commands:**\n\n• 'list tasks' - See all today's tasks\n• 'done <keyword>' - Mark task as complete\n• 'done all' - Mark ALL tasks complete\n• 'note <text>' - Save a quick note\n• 'add <text>' - Add a specific task\n\n**Default behavior:**\nJust type anything to add it as a task!\n\nExamples:\n• "Buy groceries" → adds task\n• "note Meeting went well" → saves note\n• "done groceries" → completes task`;
+      responseMessage = `🤖 **FocusBot Commands:**\n\n• 'list tasks' - See all today's tasks\n• 'done <keyword>' - Mark task as complete\n• 'done all' - Mark ALL tasks complete\n• 'note <text>' - Save a quick note\n• 'add <text>' - Add a specific task\n\n**Default behavior:**\nJust type anything to add it as a task!\n\nExamples:\n• "Buy groceries" → adds task\n• "note Meeting went well" → saves note\n• "done groceries" → completes task`;
     }
     
     // Default: treat any other message as a task to add

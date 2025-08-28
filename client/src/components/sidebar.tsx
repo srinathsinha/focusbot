@@ -61,7 +61,7 @@ export default function Sidebar() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
-          <h1 className="text-xl font-bold text-foreground">FocusPilot</h1>
+          <h1 className="text-xl font-bold text-foreground">FocusBot</h1>
         </div>
         
         <nav className="space-y-2" data-testid="navigation">

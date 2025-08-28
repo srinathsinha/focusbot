@@ -1,7 +1,7 @@
-# FocusPilot - WhatsApp-Based Task Management System
+# FocusBot - WhatsApp-Based Task Management System
 
 ## Overview
-FocusPilot is a WhatsApp-integrated task and note management system designed to help users build daily discipline and maintain focus through conversational interactions. The system uses a full-stack React/Express architecture with real-time WhatsApp messaging via Twilio, designed to minimize user friction by leveraging the familiar WhatsApp interface as the primary UI.
+FocusBot is a WhatsApp-integrated task and note management system designed to help users build daily discipline and maintain focus through conversational interactions. The system uses a full-stack React/Express architecture with real-time WhatsApp messaging via Twilio, designed to minimize user friction by leveraging the familiar WhatsApp interface as the primary UI.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
