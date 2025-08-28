@@ -82,10 +82,14 @@ export class MemStorage implements IStorage {
     sampleTasks.forEach(task => {
       const id = randomUUID();
       const fullTask: Task = {
-        ...task,
         id,
+        text: task.text,
+        status: task.status,
+        priority: task.priority,
+        source: task.source,
+        completedAt: task.status === "done" ? new Date() : null,
         createdAt: new Date(),
-        completedAt: task.status === "done" ? new Date() : null
+        date: task.date
       };
       this.tasks.set(id, fullTask);
     });
@@ -114,7 +118,7 @@ export class MemStorage implements IStorage {
     if (date) {
       return allTasks.filter(task => task.date === date);
     }
-    return allTasks.sort((a, b) => a.priority - b.priority);
+    return allTasks.sort((a, b) => (a.priority || 0) - (b.priority || 0));
   }
 
   async getTask(id: string): Promise<Task | undefined> {
@@ -124,10 +128,14 @@ export class MemStorage implements IStorage {
   async createTask(insertTask: InsertTask): Promise<Task> {
     const id = randomUUID();
     const task: Task = {
-      ...insertTask,
       id,
+      text: insertTask.text,
+      status: insertTask.status,
+      priority: insertTask.priority || 0,
+      source: insertTask.source,
+      completedAt: null,
       createdAt: new Date(),
-      completedAt: null
+      date: insertTask.date
     };
     this.tasks.set(id, task);
     return task;
@@ -206,8 +214,13 @@ export class MemStorage implements IStorage {
   async createJournalEntry(insertEntry: InsertJournalEntry): Promise<JournalEntry> {
     const id = randomUUID();
     const entry: JournalEntry = {
-      ...insertEntry,
       id,
+      date: insertEntry.date,
+      mood: insertEntry.mood || null,
+      topOfMind: insertEntry.topOfMind || null,
+      newTasks: insertEntry.newTasks || null,
+      taskReorder: insertEntry.taskReorder || null,
+      freeformNotes: insertEntry.freeformNotes || null,
       createdAt: new Date()
     };
     this.journalEntries.set(id, entry);

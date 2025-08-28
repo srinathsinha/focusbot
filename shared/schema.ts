@@ -57,7 +57,7 @@ export const systemState = pgTable("system_state", {
 });
 
 // Insert schemas
-export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true });
+export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, completedAt: true });
 export const insertNoteSchema = createInsertSchema(notes).omit({ id: true, timestamp: true });
 export const insertJournalEntrySchema = createInsertSchema(journalEntries).omit({ id: true, createdAt: true });
 export const insertWhatsappMessageSchema = createInsertSchema(whatsappMessages).omit({ id: true, timestamp: true });
