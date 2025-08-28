@@ -151,10 +151,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       // Handle nested format (webhook wrapped in payload)
       else if (req.body.Payload) {
+        console.log("🔍 Found Payload, attempting to parse...");
         try {
           const payload = JSON.parse(req.body.Payload);
+          console.log("🔍 Parsed payload structure:", {
+            hasWebhook: !!payload.webhook,
+            hasRequest: !!(payload.webhook && payload.webhook.request),
+            hasParameters: !!(payload.webhook && payload.webhook.request && payload.webhook.request.parameters)
+          });
+          
           if (payload.webhook && payload.webhook.request && payload.webhook.request.parameters) {
             const params = payload.webhook.request.parameters;
+            console.log("🔍 Found parameters:", {
+              Body: params.Body,
+              From: params.From,
+              MessageSid: params.MessageSid,
+              To: params.To
+            });
+            
             if (params.Body && params.From && params.MessageSid) {
               messageData = {
                 From: params.From,
@@ -164,15 +178,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 ProfileName: params.ProfileName,
                 WaId: params.WaId
               };
-              console.log(`📦 Extracted message from nested payload: "${params.Body}"`);
+              console.log(`🎉 Successfully extracted message: "${params.Body}" from ${params.From}`);
             } else {
-              console.log("📌 Payload contains webhook but missing required message fields");
+              console.log("❌ Missing required fields - Body:", !!params.Body, "From:", !!params.From, "MessageSid:", !!params.MessageSid);
             }
           } else {
-            console.log("📌 Payload exists but no webhook.request.parameters found");
+            console.log("❌ Payload structure incomplete");
           }
-        } catch (parseError) {
-          console.log("📌 Could not parse payload JSON:", parseError.message);
+        } catch (parseError: any) {
+          console.log("❌ Could not parse payload JSON:", parseError.message);
         }
       }
       
