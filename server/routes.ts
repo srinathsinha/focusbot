@@ -142,7 +142,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("📥 Incoming WhatsApp webhook:", req.body);
       
-      // Validate webhook data
+      // Check if this is an error notification (ignore these)
+      if (req.body.Payload && req.body.Level) {
+        console.log("📌 Ignoring Twilio error notification");
+        res.status(200).send("OK");
+        return;
+      }
+      
+      // Validate webhook data for actual messages
       if (!whatsappService.validateWebhook(req.body)) {
         console.error("Invalid webhook data:", req.body);
         res.status(400).json({ message: "Invalid webhook data" });
@@ -150,6 +157,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { From, To, Body, MessageSid } = req.body;
+      console.log(`💬 Processing message: "${Body}" from ${From}`);
 
       // Store the incoming message
       const message = await storage.createWhatsappMessage({

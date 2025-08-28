@@ -44,8 +44,17 @@ export class WhatsAppService {
 
   // Validate webhook request from Twilio
   validateWebhook(body: any): boolean {
-    // Basic validation - in production, you'd verify the Twilio signature
-    return body.From && body.To && body.Body !== undefined && body.MessageSid;
+    // Handle both direct webhook format and nested format
+    if (body.From && body.To && body.Body !== undefined && body.MessageSid) {
+      return true;
+    }
+    
+    // Handle Twilio error notifications and other webhook types
+    if (body.Payload && body.Level) {
+      return false; // These are error notifications, not message webhooks
+    }
+    
+    return false;
   }
 
   // Format phone number for WhatsApp
