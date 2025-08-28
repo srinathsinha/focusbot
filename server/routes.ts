@@ -303,6 +303,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           "list tasks - See all today's tasks",
           "add task <description> - Add a new task",
           "done <keyword> - Mark task as complete",
+          "done all - Mark ALL tasks complete",
           "/note <text> - Save a quick note",
           "help - Show available commands"
         ],
@@ -331,22 +332,35 @@ async function processIncomingMessage(message: any) {
   try {
     let responseMessage = "";
 
-    // Handle task completion: "done <keyword>"
+    // Handle task completion: "done <keyword>" or "done all"
     if (bodyLower.startsWith('done ')) {
       const keyword = bodyLower.substring(5).trim();
       const tasks = await storage.getTasks(today);
+      const pendingTasks = tasks.filter(t => t.status === 'pending');
       
-      // Find matching task using fuzzy matching
-      const matchingTask = tasks.find(task => 
-        task.status === 'pending' && 
-        task.text.toLowerCase().includes(keyword)
-      );
-
-      if (matchingTask) {
-        await storage.updateTask(matchingTask.id, { status: 'done' });
-        responseMessage = `✅ Great! Marked "${matchingTask.text}" as done.`;
+      // Handle "done all" or "done *" to mark all tasks complete
+      if (keyword === 'all' || keyword === '*') {
+        if (pendingTasks.length === 0) {
+          responseMessage = "🎉 No pending tasks to complete! You're all caught up.";
+        } else {
+          // Mark all pending tasks as done
+          for (const task of pendingTasks) {
+            await storage.updateTask(task.id, { status: 'done' });
+          }
+          responseMessage = `🎉 Amazing! Marked all ${pendingTasks.length} pending tasks as complete:\n\n${pendingTasks.map((task, i) => `${i + 1}. ${task.text}`).join('\n')}\n\nGreat job crushing your goals today! 🚀`;
+        }
       } else {
-        responseMessage = `🤔 Couldn't find a pending task with "${keyword}". Try 'list tasks' to see all pending tasks.`;
+        // Find matching task using fuzzy matching
+        const matchingTask = pendingTasks.find(task => 
+          task.text.toLowerCase().includes(keyword)
+        );
+
+        if (matchingTask) {
+          await storage.updateTask(matchingTask.id, { status: 'done' });
+          responseMessage = `✅ Great! Marked "${matchingTask.text}" as done.`;
+        } else {
+          responseMessage = `🤔 Couldn't find a pending task with "${keyword}". Try 'list tasks' to see all pending tasks.`;
+        }
       }
     }
     
@@ -420,7 +434,7 @@ async function processIncomingMessage(message: any) {
 
     // Handle help commands
     else if (['help', '?', 'commands'].includes(bodyLower)) {
-      responseMessage = `🤖 **FocusPilot Commands:**\n\n• 'list tasks' - See all today's tasks\n• 'add task <description>' - Add a new task\n• 'done <keyword>' - Mark task as complete\n• '/note <text>' - Save a quick note\n• 'help' - Show these commands\n\nExample: done okr (to complete 'Finish OKR draft')`;
+      responseMessage = `🤖 **FocusPilot Commands:**\n\n• 'list tasks' - See all today's tasks\n• 'add task <description>' - Add a new task\n• 'done <keyword>' - Mark task as complete\n• 'done all' or 'done *' - Mark ALL tasks complete\n• '/note <text>' - Save a quick note\n• 'help' - Show these commands\n\nExamples:\n• done okr (to complete 'Finish OKR draft')\n• done all (to complete everything)`;
     }
 
     // Handle unknown commands
