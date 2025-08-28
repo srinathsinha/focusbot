@@ -171,6 +171,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // If still no message data, but we have Payload, try direct parameter extraction
+      if (!messageData && req.body.Payload) {
+        try {
+          const payload = JSON.parse(req.body.Payload);
+          // Check if this is actually a direct message in the payload
+          if (payload.webhook && payload.webhook.request && payload.webhook.request.parameters) {
+            const params = payload.webhook.request.parameters;
+            if (params.Body && params.From && params.MessageSid) {
+              messageData = {
+                From: params.From,
+                To: params.To || "whatsapp:+14155238886",
+                Body: params.Body,
+                MessageSid: params.MessageSid,
+                ProfileName: params.ProfileName,
+                WaId: params.WaId
+              };
+              console.log("📦 Extracted message from payload parameters");
+            }
+          }
+        } catch (parseError) {
+          console.log("📌 Could not parse payload for message extraction");
+        }
+      }
+      
       // If no valid message data found, ignore
       if (!messageData) {
         console.log("📌 No valid message data found, ignoring webhook");
