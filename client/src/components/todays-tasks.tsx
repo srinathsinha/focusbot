@@ -7,7 +7,8 @@ interface Task {
   id: string;
   text: string;
   status: "pending" | "done";
-  priority: number;
+  priority: number | null;
+  source: "rollover" | "new";
   completedAt: string | null;
 }
 
@@ -54,7 +55,7 @@ export default function TodaysTasks({ tasks }: TodaysTasksProps) {
     });
   };
 
-  const sortedTasks = [...tasks].sort((a, b) => a.priority - b.priority);
+  const sortedTasks = [...tasks].sort((a, b) => (a.priority || 0) - (b.priority || 0));
   const pendingCount = tasks.filter(task => task.status === "pending").length;
 
   return (
@@ -116,7 +117,7 @@ export default function TodaysTasks({ tasks }: TodaysTasksProps) {
                   </span>
                 )}
                 
-                {task.status === "pending" && task.priority === 1 && (
+                {task.status === "pending" && (task.priority === 1 || task.priority === 0) && (
                   <span className="text-xs bg-accent/10 text-accent px-2 py-1 rounded-md">
                     High Priority
                   </span>

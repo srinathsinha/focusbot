@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertTaskSchema, insertNoteSchema, insertJournalEntrySchema, insertWhatsappMessageSchema } from "@shared/schema";
 import { z } from "zod";
-import { WhatsAppService } from "./whatsapp-service";
+import { WhatsAppService } from "./whatsapp-service.js";
 
 const whatsappService = new WhatsAppService();
 

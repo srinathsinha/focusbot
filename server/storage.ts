@@ -84,9 +84,9 @@ export class MemStorage implements IStorage {
       const fullTask: Task = {
         id,
         text: task.text,
-        status: task.status,
-        priority: task.priority,
-        source: task.source,
+        status: task.status || "pending",
+        priority: task.priority || 0,
+        source: task.source || "new",
         completedAt: task.status === "done" ? new Date() : null,
         createdAt: new Date(),
         date: task.date
@@ -130,9 +130,9 @@ export class MemStorage implements IStorage {
     const task: Task = {
       id,
       text: insertTask.text,
-      status: insertTask.status,
+      status: insertTask.status || "pending",
       priority: insertTask.priority || 0,
-      source: insertTask.source,
+      source: insertTask.source || "new",
       completedAt: null,
       createdAt: new Date(),
       date: insertTask.date

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Task, Note } from "@shared/schema";
 import Sidebar from "@/components/sidebar";
 import StatsCards from "@/components/stats-cards";
 import TodaysTasks from "@/components/todays-tasks";
@@ -12,15 +13,15 @@ import { apiRequest } from "@/lib/queryClient";
 export default function Dashboard() {
   const { toast } = useToast();
 
-  const { data: tasks = [] } = useQuery({
+  const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
   });
 
-  const { data: notes = [] } = useQuery({
+  const { data: notes = [] } = useQuery<Note[]>({
     queryKey: ["/api/notes"],
   });
 
-  const { data: taskStats = { completed: 0, pending: 0, streak: 0 } } = useQuery({
+  const { data: taskStats = { completed: 0, pending: 0, streak: 0 } } = useQuery<{ completed: number; pending: number; streak: number }>({
     queryKey: ["/api/tasks/stats"],
   });
 
@@ -42,7 +43,7 @@ export default function Dashboard() {
     }
   };
 
-  const pendingTasks = tasks.filter((task: any) => task.status === "pending");
+  const pendingTasks = tasks.filter(task => task.status === "pending");
 
   return (
     <div className="flex h-screen" data-testid="dashboard-layout">
@@ -83,13 +84,13 @@ export default function Dashboard() {
           <StatsCards stats={taskStats} notesCount={notes.length} />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <TodaysTasks tasks={tasks} />
+            <TodaysTasks tasks={tasks.map(task => ({ ...task, completedAt: task.completedAt ? task.completedAt.toString() : null }))} />
             <WhatsAppConversation />
           </div>
 
           <AnalyticsCharts />
 
-          <RecentNotes notes={notes} />
+          <RecentNotes notes={notes.map(note => ({ ...note, timestamp: note.timestamp.toString() }))} />
         </div>
       </main>
     </div>
