@@ -342,11 +342,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         availableCommands: [
           "list tasks - See all today's tasks",
-          "add task <description> - Add a new task",
-          "done <keyword> - Mark task as complete",
+          "done <keyword> - Mark task as complete", 
           "done all - Mark ALL tasks complete",
-          "/note <text> - Save a quick note",
-          "help - Show available commands"
+          "note <text> - Save a quick note",
+          "add <text> - Add a specific task",
+          "help - Show available commands",
+          "Default: Any other message becomes a task"
         ],
         testEndpoints: [
           "POST /api/whatsapp/test-incoming - Simulate incoming message",
@@ -405,9 +406,11 @@ async function processIncomingMessage(message: any) {
       }
     }
     
-    // Handle note taking: "/note <text>"
-    else if (bodyLower.startsWith('/note ')) {
-      const noteText = body.substring(6).trim(); // Use original case for note text
+    // Handle note taking: "/note <text>" or "note <text>"
+    else if (bodyLower.startsWith('/note ') || bodyLower.startsWith('note ')) {
+      const noteText = bodyLower.startsWith('/note ') 
+        ? body.substring(6).trim() // Remove "/note "
+        : body.substring(5).trim(); // Remove "note " 
       
       if (noteText.length > 0) {
         await storage.createNote({
@@ -416,13 +419,15 @@ async function processIncomingMessage(message: any) {
         });
         responseMessage = "📝 Note saved! Keep those thoughts flowing.";
       } else {
-        responseMessage = "📝 Please add some text after /note. Example: /note Had a great idea for the project";
+        responseMessage = "📝 Please add some text after note. Example: note Had a great idea for the project";
       }
     }
 
-    // Handle adding tasks: "add task <text>"
-    else if (bodyLower.startsWith('add task ')) {
-      const taskText = body.substring(9).trim();
+    // Handle adding tasks: "add task <text>" or "add <text>"
+    else if (bodyLower.startsWith('add task ') || bodyLower.startsWith('add ')) {
+      const taskText = bodyLower.startsWith('add task ') 
+        ? body.substring(9).trim() // Remove "add task "
+        : body.substring(4).trim(); // Remove "add "
       
       if (taskText.length > 0) {
         const tasks = await storage.getTasks(today);
@@ -438,7 +443,7 @@ async function processIncomingMessage(message: any) {
         
         responseMessage = `✅ Added "${taskText}" to your task list!`;
       } else {
-        responseMessage = "✅ Please add task description. Example: add task Call the dentist";
+        responseMessage = "✅ Please add task description. Example: add Call the dentist";
       }
     }
 
@@ -473,14 +478,32 @@ async function processIncomingMessage(message: any) {
       }
     }
 
+
     // Handle help commands
     else if (['help', '?', 'commands'].includes(bodyLower)) {
-      responseMessage = `🤖 **FocusPilot Commands:**\n\n• 'list tasks' - See all today's tasks\n• 'add task <description>' - Add a new task\n• 'done <keyword>' - Mark task as complete\n• 'done all' or 'done *' - Mark ALL tasks complete\n• '/note <text>' - Save a quick note\n• 'help' - Show these commands\n\nExamples:\n• done okr (to complete 'Finish OKR draft')\n• done all (to complete everything)`;
+      responseMessage = `🤖 **FocusPilot Commands:**\n\n• 'list tasks' - See all today's tasks\n• 'done <keyword>' - Mark task as complete\n• 'done all' - Mark ALL tasks complete\n• 'note <text>' - Save a quick note\n• 'add <text>' - Add a specific task\n\n**Default behavior:**\nJust type anything to add it as a task!\n\nExamples:\n• "Buy groceries" → adds task\n• "note Meeting went well" → saves note\n• "done groceries" → completes task`;
     }
-
-    // Handle unknown commands
+    
+    // Default: treat any other message as a task to add
     else {
-      responseMessage = `🤔 I didn't understand that. Reply 'help' to see available commands.\n\nYou said: "${body}"`;
+      const taskText = body.trim();
+      
+      if (taskText.length > 0) {
+        const tasks = await storage.getTasks(today);
+        const nextPriority = Math.max(...tasks.map(t => t.priority || 0), 0) + 1;
+        
+        await storage.createTask({
+          text: taskText,
+          status: 'pending',
+          priority: nextPriority,
+          source: 'new',
+          date: today
+        });
+        
+        responseMessage = `✅ Added "${taskText}" to your task list!`;
+      } else {
+        responseMessage = "📝 Send me a message to add it as a task, or reply 'help' for commands.";
+      }
     }
 
     // Send response message
