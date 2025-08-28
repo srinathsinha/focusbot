@@ -147,35 +147,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Handle direct webhook format (standard Twilio webhook)
       if (req.body.From && req.body.To && req.body.Body !== undefined && req.body.MessageSid) {
         messageData = req.body;
+        console.log("📦 Direct webhook format detected");
       }
-      // Handle nested format (webhook wrapped in error notification)
-      else if (req.body.Payload && req.body.Level) {
+      // Handle nested format (webhook wrapped in payload)
+      else if (req.body.Payload) {
         try {
           const payload = JSON.parse(req.body.Payload);
-          if (payload.webhook && payload.webhook.request && payload.webhook.request.parameters) {
-            const params = payload.webhook.request.parameters;
-            if (params.From && params.To && params.Body !== undefined && params.MessageSid) {
-              messageData = {
-                From: params.From,
-                To: params.To,
-                Body: params.Body,
-                MessageSid: params.MessageSid,
-                ProfileName: params.ProfileName,
-                WaId: params.WaId
-              };
-              console.log("📦 Extracted message from nested payload");
-            }
-          }
-        } catch (parseError) {
-          console.log("📌 Could not parse nested payload, ignoring");
-        }
-      }
-      
-      // If still no message data, but we have Payload, try direct parameter extraction
-      if (!messageData && req.body.Payload) {
-        try {
-          const payload = JSON.parse(req.body.Payload);
-          // Check if this is actually a direct message in the payload
           if (payload.webhook && payload.webhook.request && payload.webhook.request.parameters) {
             const params = payload.webhook.request.parameters;
             if (params.Body && params.From && params.MessageSid) {
@@ -187,17 +164,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 ProfileName: params.ProfileName,
                 WaId: params.WaId
               };
-              console.log("📦 Extracted message from payload parameters");
+              console.log(`📦 Extracted message from nested payload: "${params.Body}"`);
+            } else {
+              console.log("📌 Payload contains webhook but missing required message fields");
             }
+          } else {
+            console.log("📌 Payload exists but no webhook.request.parameters found");
           }
         } catch (parseError) {
-          console.log("📌 Could not parse payload for message extraction");
+          console.log("📌 Could not parse payload JSON:", parseError.message);
         }
       }
       
-      // If no valid message data found, ignore
+      // If no valid message data found, this might be a status notification - ignore gracefully
       if (!messageData) {
-        console.log("📌 No valid message data found, ignoring webhook");
+        console.log("📌 No message data found, treating as status notification");
         res.status(200).send("OK");
         return;
       }
