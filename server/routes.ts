@@ -142,21 +142,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("📥 Incoming WhatsApp webhook:", req.body);
       
-      // Check if this is an error notification (ignore these)
-      if (req.body.Payload && req.body.Level) {
-        console.log("📌 Ignoring Twilio error notification");
+      let messageData = null;
+      
+      // Handle direct webhook format (standard Twilio webhook)
+      if (req.body.From && req.body.To && req.body.Body !== undefined && req.body.MessageSid) {
+        messageData = req.body;
+      }
+      // Handle nested format (webhook wrapped in error notification)
+      else if (req.body.Payload && req.body.Level) {
+        try {
+          const payload = JSON.parse(req.body.Payload);
+          if (payload.webhook && payload.webhook.request && payload.webhook.request.parameters) {
+            const params = payload.webhook.request.parameters;
+            if (params.From && params.To && params.Body !== undefined && params.MessageSid) {
+              messageData = {
+                From: params.From,
+                To: params.To,
+                Body: params.Body,
+                MessageSid: params.MessageSid,
+                ProfileName: params.ProfileName,
+                WaId: params.WaId
+              };
+              console.log("📦 Extracted message from nested payload");
+            }
+          }
+        } catch (parseError) {
+          console.log("📌 Could not parse nested payload, ignoring");
+        }
+      }
+      
+      // If no valid message data found, ignore
+      if (!messageData) {
+        console.log("📌 No valid message data found, ignoring webhook");
         res.status(200).send("OK");
         return;
       }
-      
-      // Validate webhook data for actual messages
-      if (!whatsappService.validateWebhook(req.body)) {
-        console.error("Invalid webhook data:", req.body);
-        res.status(400).json({ message: "Invalid webhook data" });
-        return;
-      }
 
-      const { From, To, Body, MessageSid } = req.body;
+      const { From, To, Body, MessageSid } = messageData;
       console.log(`💬 Processing message: "${Body}" from ${From}`);
 
       // Store the incoming message
